@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>看圖猜成語 - 課堂互動學習系統</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            user-select: none;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 10px 14px;
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        .board-box {
+            border: 3px solid #0f172a;
+            background-color: #ffffff;
+            border-radius: 12px;
+        }
+
+        /* 頂部資訊列 */
+        header {
+            padding: 8px 16px;
+            margin-bottom: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-left h1 {
+            font-size: 1.35rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        select.topic-select {
+            border: 2px solid #0f172a;
+            background-color: #fef3c7;
+            color: #0f172a;
+            font-size: 0.95rem;
+            font-weight: 900;
+            padding: 4px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        select.topic-select:hover {
+            background-color: #fde68a;
+        }
+
+        .level-badge {
+            background-color: #0f172a;
+            color: #ffffff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 8px;
+        }
+
+        .step-instruction {
+            background-color: #fef3c7;
+            border: 2px solid #f59e0b;
+            color: #451a03;
+            font-weight: 700;
+            padding: 4px 14px;
+            border-radius: 8px;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        .step-instruction.guess-phase {
+            background-color: #e0f2fe;
+            border-color: #0284c7;
+            color: #082f49;
+        }
+
+        .step-instruction.done-phase {
+            background-color: #d1fae5;
+            border-color: #059669;
+            color: #064e3b;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .btn-settings {
+            border: 2px solid #0f172a;
+            background-color: #ffffff;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .btn-settings:hover {
+            background-color: #f1f5f9;
+        }
+
+        /* 老師圖庫總覽網格 */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 10px;
+            margin-bottom: 18px;
+        }
+
+        .gallery-item {
+            border: 2px solid #0f172a;
+            border-radius: 10px;
+            padding: 8px;
+            background-color: #ffffff;
+            text-align: center;
+        }
+
+        .gallery-thumb {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+
+        .gallery-label {
+            font-weight: 900;
+            font-size: 1rem;
+            color: #0f172a;
+        }
+
+        /* 主要遊戲區 */
+        main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 0;
+        }
+
+        /* 上半部：A 區 */
+        .section-a {
+            width: 100%;
+            height: 43%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .a-frame {
+            position: relative;
+            height: 100%;
+            aspect-ratio: 16 / 9;
+            max-width: 100%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #imageContainer {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+        }
+
+        #imageContainer svg, #imageContainer img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        #maskGrid {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+        }
+
+        .mask-cell {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+
+        .mask-cell.revealed {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.95);
+        }
+
+        hr.divider {
+            border: none;
+            border-top: 2px solid #0f172a;
+            flex-shrink: 0;
+        }
+
+        /* 下半部操作區：B區在左下方，C區在右下方 */
+        .section-bottom {
+            display: grid;
+            grid-template-columns: 5fr 7fr;
+            gap: 14px;
+            height: 53%;
+            min-height: 0;
+            padding-bottom: 4px;
+        }
+
+        .panel-col {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+            padding: 0 4px;
+            flex-shrink: 0;
+        }
+
+        .panel-title {
+            font-weight: 900;
+            font-size: 1.05rem;
+        }
+
+        .panel-status {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        #bGrid {
+            padding: 8px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 8px;
+            flex-grow: 1;
+            min-height: 0;
+        }
+
+        .b-btn {
+            border: 2px solid #0f172a;
+            border-radius: 8px;
+            background-color: #ffffff;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .b-btn:not(:disabled):hover {
+            background-color: #e2e8f0;
+        }
+
+        .b-btn:not(:disabled):active {
+            transform: scale(0.96);
+        }
+
+        .b-btn.opened {
+            background-color: #cbd5e1;
+            border-color: #64748b;
+            cursor: default;
+        }
+
+        #cGrid {
+            padding: 8px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 8px;
+            flex-grow: 1;
+            min-height: 0;
+        }
+
+        .c-btn {
+            border: 2px solid #0f172a;
+            border-radius: 8px;
+            background-color: #ffffff;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.65rem;
+            font-weight: 900;
+            color: #0f172a;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.15s ease;
+        }
+
+        .c-btn:not(:disabled):hover {
+            background-color: #f1f5f9;
+        }
+
+        .c-btn.selected {
+            background-color: #fef08a;
+            border-color: #ca8a04;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.12);
+        }
+
+        /* 部分答對並鎖定的字 */
+        .c-btn.partial-correct {
+            background-color: #bbf7d0;
+            color: #064e3b;
+            border-color: #16a34a;
+            box-shadow: inset 0 0 0 2px #22c55e;
+            cursor: default;
+        }
+
+        /* 整個成語答對後的統一顏色 */
+        .c-btn.correct {
+            background-color: #10b981;
+            color: #ffffff;
+            border-color: #065f46;
+            box-shadow: none;
+        }
+
+        .c-btn.wrong {
+            background-color: #fecaca;
+            border-color: #dc2626;
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        /* 彈出視窗共用樣式 */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(15, 23, 42, 0.72);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-card {
+            max-width: 580px;
+            width: 100%;
+            padding: 24px;
+            text-align: center;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25);
+        }
+
+        .modal-badge {
+            display: inline-block;
+            background-color: #d1fae5;
+            border: 2px solid #059669;
+            color: #064e3b;
+            font-weight: 900;
+            padding: 4px 16px;
+            border-radius: 999px;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .modal-idiom {
+            font-size: 2.6rem;
+            font-weight: 900;
+            letter-spacing: 6px;
+            margin: 8px 0 16px 0;
+        }
+
+        .modal-details {
+            background-color: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: left;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .btn-primary {
+            background-color: #0f172a;
+            color: #ffffff;
+            border: none;
+            font-weight: 700;
+            font-size: 1.15rem;
+            padding: 10px 28px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .btn-primary:hover {
+            background-color: #1e293b;
+        }
+
+        /* 老師出題視窗 */
+        .teacher-card {
+            max-width: 640px;
+            width: 100%;
+            padding: 22px;
+            max-height: 90vh;
+            overflow-y: auto;
+            text-align: left;
+        }
+
+        .teacher-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+
+        .level-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0 16px 0;
+        }
+
+        .lvl-chip {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 2px solid #0f172a;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            background-color: #ffffff;
+            font-family: inherit;
+        }
+
+        .lvl-chip.active {
+            background-color: #0f172a;
+            color: #ffffff;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .form-group input {
+            width: 100%;
+            border: 2px solid #0f172a;
+            border-radius: 8px;
+            padding: 8px;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+
+        /* 提示訊息 */
+        #toastBox {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #0f172a;
+            color: #ffffff;
+            font-weight: 700;
+            padding: 10px 22px;
+            border-radius: 10px;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 60;
+            font-size: 1rem;
+        }
+
+        #toastBox.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 頂部資訊列 -->
+    <header class="board-box">
+        <div class="header-left">
+            <h1>看圖猜成語</h1>
+            <select id="topicSelect" class="topic-select" onchange="switchTopic(this.value)">
+                <option value="water">題目一：「水」之意象</option>
+                <option value="tiger">題目二：「虎」之意象</option>
+            </select>
+            <span id="levelBadge" class="level-badge">第 1 / 6 題</span>
+        </div>
+
+        <div id="stepInstruction" class="step-instruction">
+            第 1 回合：請先按【B區】打開 1 格遮罩！
+        </div>
+
+        <div class="header-right">
+            <span title="經過時間">⏱️ <span id="timerDisplay">00:00</span></span>
+            <span title="目前得分">🏆 <span id="scoreDisplay">0</span> 分</span>
+            <button type="button" class="btn-settings" onclick="openGalleryModal()">🖼️ 圖片總覽</button>
+            <button type="button" class="btn-settings" onclick="openTeacherModal()">⚙️ 題庫/出題</button>
+        </div>
+    </header>
+
+    <!-- 主要遊戲區 -->
+    <main>
+        <!-- 上半部：A 區 -->
+        <section class="section-a">
+            <div class="board-box a-frame">
+                <div id="imageContainer"></div>
+                <div id="maskGrid"></div>
+            </div>
+        </section>
+
+        <hr class="divider">
+
+        <!-- 下半部低處操作區：B區在左下方，C區在右下方 -->
+        <section class="section-bottom">
+            <div class="panel-col">
+                <div class="panel-header">
+                    <span class="panel-title">B區：揭開遮罩</span>
+                    <span id="bStatusText" class="panel-status">可開：1 格</span>
+                </div>
+                <div id="bGrid" class="board-box"></div>
+            </div>
+
+            <div class="panel-col">
+                <div class="panel-header">
+                    <span class="panel-title">C區：猜測成語（湊滿 4 字）</span>
+                    <span id="cStatusText" class="panel-status">已湊：0 / 4 字</span>
+                </div>
+                <div id="cGrid" class="board-box"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 答對成語彈出視窗 -->
+    <div id="resultModal" class="modal-overlay">
+        <div class="board-box modal-card">
+            <div class="modal-badge">🎉 恭喜答對！</div>
+            <h2 id="modalIdiomTitle" class="modal-idiom">水滴石穿</h2>
+            <div class="modal-details">
+                <div><strong>【解釋】：</strong><span id="modalMeaning"></span></div>
+                <div style="color: #3730a3; font-weight: 700;"><strong>【借喻解析】：</strong><span id="modalMetaphor"></span></div>
+                <div><strong>【例句】：</strong><span id="modalExample"></span></div>
+            </div>
+            <button type="button" class="btn-primary" onclick="nextLevel()">下一題 ➡️</button>
+        </div>
+    </div>
+
+    <!-- 老師自訂題庫視窗 -->
+    <div id="teacherModal" class="modal-overlay">
+        <div class="board-box teacher-card">
+            <div class="teacher-header">
+                <h2 style="font-size: 1.25rem; font-weight: 900;">⚙️ 題目切換與老師自訂出題</h2>
+                <button type="button" onclick="closeTeacherModal()" style="background:none; border:none; font-size:1.4rem; font-weight:900; cursor:pointer;">✕</button>
+            </div>
+
+            <div>
+                <h3 id="modalTopicTitle" style="font-size: 0.95rem; font-weight: 700;">選擇目前主題內的題目：</h3>
+                <div id="levelSelectorList" class="level-list"></div>
+            </div>
+
+            <hr style="border:none; border-top:1px solid #cbd5e1; margin: 14px 0;">
+
+            <form id="customLevelForm" onsubmit="addCustomLevel(event)">
+                <h3 style="font-size: 1rem; font-weight: 900; margin-bottom: 10px;">新增一題自訂成語關卡：</h3>
+                <div class="form-group">
+                    <label>1. 正確答案成語（4個字）*</label>
+                    <input type="text" id="inputTargetIdiom" maxlength="4" required placeholder="例如：守株待兔">
+                </div>
+                <div class="form-group">
+                    <label>2. 上傳成語圖片 *</label>
+                    <input type="file" id="inputImageFile" accept="image/*" required>
+                </div>
+                <div class="form-group">
+                    <label>3. 干擾成語（請輸入 4 個四字成語，用逗號隔開）*</label>
+                    <input type="text" id="inputDistractors" required placeholder="例如：亡羊補牢,掩耳盜鈴,井底之蛙,拔苗助長">
+                </div>
+                <div class="form-group">
+                    <label>4. 成語解釋 *</label>
+                    <input type="text" id="inputMeaning" required placeholder="輸入適合小學生的簡明解釋">
+                </div>
+                <div class="form-group">
+                    <label>5. 成語例句 *</label>
+                    <input type="text" id="inputExample" required placeholder="輸入造句示範">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px;">
+                    <button type="button" onclick="resetDefaultLevels()" class="btn-settings" style="border-color:#dc2626; color:#b91c1c;">恢復預設題庫</button>
+                    <button type="submit" class="btn-primary" style="font-size: 0.95rem; padding: 8px 18px;">加入並開始此關</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 老師備課圖片總覽視窗 -->
+    <div id="galleryModal" class="modal-overlay">
+        <div class="board-box teacher-card" style="max-width: 820px;">
+            <div class="teacher-header">
+                <h2 style="font-size: 1.25rem; font-weight: 900;">🖼️ 全部 12 幅成語插畫總覽（老師備課專用）</h2>
+                <button type="button" onclick="closeGalleryModal()" style="background:none; border:none; font-size:1.4rem; font-weight:900; cursor:pointer;">✕</button>
+            </div>
+            <h3 style="font-size: 1.05rem; font-weight: 900; color: #0284c7;">題目一：「水」之意象（6 幅）</h3>
+            <div id="waterGalleryGrid" class="gallery-grid"></div>
+            <h3 style="font-size: 1.05rem; font-weight: 900; color: #ea580c;">題目二：「虎」之意象（6 幅）</h3>
+            <div id="tigerGalleryGrid" class="gallery-grid"></div>
+        </div>
+    </div>
+
+    <!-- 提示訊息框 -->
+    <div id="toastBox">訊息提示</div>
+
+    <script>
+        var TOPIC_LEVELS = {
+            water: [
+                {
+                    target: "水滴石穿",
+                    distractors: ["飲水思源", "順水推舟", "水深火熱", "覆水難收"],
+                    meaning: "水滴不斷滴落，能把石頭滴穿。",
+                    metaphor: "【褒義】用「水滴」借喻微小的力量，說明只要持之以恆，就能克服巨大的困難。",
+                    example: "學習語文需要日積月累，只要有水滴石穿的毅力，一定會進步。",
+                    svg: '<svg viewBox="0 0 400 225" width="100%" height="100%"><rect width="400" height="225" fill="#f0f9ff"/><path d="M 80 20 L 220 20 L 200 45 L 80 45 Z" fill="#475569" stroke="#0f172a" stroke-width="3"/><path d="M 195 55 Q 205 70 195 78 Q 185 70 195 55 Z" fill="#0284c7" stroke="#0f172a" stroke-width="2"/><path d="M 195 95 Q 205 110 195 118 Q 185 110 195 95 Z" fill="#0284c7" stroke="#0f172a" stroke-width="2"/><path d="M 100 195 Q 110 140 195 140 Q 280 140 295 195 Z" fill="#94a3b8" stroke="#0f172a" stroke-width="4"/><ellipse cx="195" cy="165" rx="14" ry="22" fill="#0f172a"/><path d="M 175 135 L 165 125 M 215 135 L 225 125" stroke="#0284c7" stroke-width="3" stroke-linecap="round"/></svg>'
+                },
+                {
+                    target: "飲水思源",
+                    distractors: ["水滴石穿", "拖泥帶水", "水深火熱", "順水推舟"],
+                    meaning: "喝水的時候想到水的源頭。比喻不忘本，懂得感恩。",
+                    metaphor: "【褒義】用「水」借喻生活中的恩惠、幸福與根本。",
+                    example: "我們今天能有舒適的學習環境，應該飲水思源，感謝師長與父母的付出。",
+                    svg: '<svg viewBox="0 0 400 225" width="100%" height="100%"><rect width="400" height="225" fill="#ecfdf5"/><path d="M 230 140 L 295 45 L 360 140 Z" fill="#16a34a" stroke="#0f172a" stroke-width="3"/><path d="M 295 85 Q 260 120 220 155 T 130 185" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linecap="round"/><circle cx="105" cy="145" r="24" fill="#fed7aa" stroke="#0f172a" stroke-width="3"/><rect x="125" y="145" width="18" height="24" rx="3" fill="#ffffff" stroke="#0f172a" stroke-width="3"/><path d="M 120 115 Q 190 65 275 80" fill="none" stroke="#dc2626" stroke-width="3" stroke-dasharray="6,6"/><circle cx="285" cy="82" r="8" fill="#dc2626"/></svg>'
+                },
+                {
+                    target: "順水推舟",
+                    distractors: ["覆水難收", "拖泥帶水", "水滴石穿", "飲水思源"],
+                    meaning: "順著水流的方向推船。比喻順應情勢或對方的心意行事。",
+                    metaphor: "【中性】用「水流」借喻現成的趨勢、形勢或對方的意願。",
+                    example: "既然大家都贊成去郊遊，班長便順水推舟，馬上開始規劃行程。",
+                    svg: '<svg viewBox="0 0 400 225" width="100%" height="100%"><rect width="400" height="225" fill="#e0f2fe"/><path d="M 20 150 Q 100 135 200 150 T 380 150 L 380 225 L 20 225 Z" fill="#38bdf8"/><path d="M 60 185 L 150 185 M 140 175 L 155 185 L 140 195" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/><path d="M 220 185 L 310 185 M 300 175 L 315 185 L 300 195" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/><path d="M 160 125 L 280 125 L 260 155 L 180 155 Z" fill="#b45309" stroke="#0f172a" stroke-width="4"/><path d="M 220 65 L 220 125 L 255 105 Z" fill="#fef08a" stroke="#0f172a" stroke-width="3"/><circle cx="135" cy="135" r="16" fill="#fed7aa" stroke="#0f172a" stroke-width="3"/></svg>'
+                },
+                {
+                    target: "水深火熱",
+                    distractors: ["飲水思源", "順水推舟", "覆水難收", "拖泥帶水"],
+                    meaning: "像處在深水和烈火之中。形容百姓生活極端痛苦。",
+                    metaphor: "【貶義】用「深水」與「烈火」借喻極端痛苦、殘酷的災難與困境。",
+                    example: "戰爭爆發後，當地百姓過著水深火熱的日子，十分可憐。",
+                    svg: '<svg viewBox="0 0 400 225" width="100%" height="100%"><rect width="400" height="225" fill="#fef2f2"/><rect x="20" y="95" width="180" height="115" fill="#1d4ed8" stroke="#0f172a" stroke-width="3"/><path d="M 20 95 Q 65 80 110 95 T 200 95" fill="none" stroke="#60a5fa" stroke-width="5"/><path d="M 200 210 L 200 110 Q 225 60 250 110 Q 275 45 300 110 Q 330 65 360 120 L 380 210 Z" fill="#ef4444" stroke="#0f172a" stroke-width="3"/><path d="M 230 210 Q 260 110 290 210 Q 320 120 350 210 Z" fill="#facc15"/><circle cx="200" cy="130" r="18" fill="#fed7aa" stroke="#0f172a" stroke-width="3"/><path d="M 175 110 L 188 125 M 225 110 L 212 125" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/></svg>'
+                },
+                {
+                    target: "覆水難收",
+                    distractors: ["水滴石穿", "水深火熱", "拖泥帶水", "飲水思源"],
+                    meaning: "潑出去的水無法再收回來。比喻事情已成定局，無法挽回。",
+                    metaphor: "【貶義】用「潑出的水」借喻已經說出的話、做錯的事或破裂的情感。",
+                    example: "話一說出口就像覆水難收，所以我們發言前一定要三思。",
+                    svg: '<svg viewBox="0 0 400 225" width="100%" height="100%"><rect width="400" height="225" fill="#f8fafc"/><path d="M 80 70 L 140 50 L 155 115 L 95 125 Z" fill="#dc2626" stroke="#0f172a" stroke-width="4"/><path d="M 145 110 Q 210 130 240 175 Q 320 185 330 198 Q 220 210 140 192 Q 115 160 145 110 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="3"/><path d="M 230 145 Q 250 165 270 145" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/><text x="275" y="135" font-size="28" font-weight="900" fill="#dc2626">✕</text></svg>'
+                },
+                {
+                    target: "拖泥帶水",
+                    distractors: ["順水推舟", "覆水難收", "水滴石穿", "水深火熱"],
+                    meaning: "走路時腳上沾滿泥巴和水。比喻說話或做事不乾脆俐落。",
+                    metaphor: "【貶義】用「泥和水」借喻多餘的累贅、猶豫不決的作風。",
+                    example: "他做決定總是拖泥帶水，結果錯失了最好的機會。",
+                    svg: '<svg viewBox="0 0 400 225" width="100%" height="100%"><rect width="400" height="225" fill="#fefce8"/><ellipse cx="200" cy="190" rx="165" ry="22" fill="#78350f" stroke="#0f172a" stroke-width="3"/><rect x="135" y="65" width="32" height="110" fill="#3b82f6" stroke="#0f172a" stroke-width="3"/><rect x="235" y="65" width="32" height="110" fill="#3b82f6" stroke="#0f172a" stroke-width="3"/><path d="M 120 175 Q 150 155 180 175 L 185 195 L 115 195 Z" fill="#92400e" stroke="#0f172a" stroke-width="3"/><path d="M 220 175 Q 250 155 280 175 L 285 195 L 215 195 Z" fill="#92400e" stroke="#0f172a" stroke-width="3"/><circle cx="115" cy="150" r="6" fill="#78350f"/><circle cx="290" cy="155" r="7" fill="#0284c7"/></svg>'
+                }
+            ],
+            tiger: [
+                {
+                    target: "生龍活虎",
+                    distractors: ["如虎添翼", "虎嘯風生", "虎視眈眈", "騎虎難下"],
+                    meaning: "像有生氣的蛟龍和活潑的老虎。形容精力充沛、朝氣蓬勃。",
+                    metaphor: "【褒義】用「活虎」借喻體魄強健、充滿活力與生命力的人。",
+                    example: "運動場上的同學們個個生龍活虎，準備在接力賽中大顯身手。",
+                    svg: '<svg viewBox="0 0 400 225" width="100%" height="100%"><rect width="400" height="225" fill="#fffbeb"/><ellipse cx="200" cy="135" rx="75" ry="42" fill="#f97316" stroke="#0f172a" stroke-width="4"/><path d="M 180 95 L 185 120 M 200 93 L 200 122 M 220 95 L 215 120" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/><circle cx="275" cy="105" r="34" fill="#f97316" stroke="#0f172a" stroke-width="4"/><circle cx="252" cy="78" r="11" fill="#f97316" stroke="#0f172a" stroke-width="3"/><circle cx="298" cy="78" r="11" fill="#f97316" stroke="#0f172a" stroke-width="3"/><text x="262" y="96" font-size="18" font-weight="900" fill="#0f172a">王</text><circle cx="264" cy="106" r="4" fill="#0f172a"/><circle cx="288" cy="106" r="4" fill="#0f172a"/><path d="M 125 130 Q 85 95 105 75" fill="none" stroke="#f97316" stroke-width="10" stroke-linecap="round"/><path d="M 140 165 L 110 195 M 250 165 L 285 190" stroke="#f97316" stroke-width="14" stroke-linecap="round"/></svg>'
+                },
+                {
+                    target: "如虎添翼",
+                    distractors: ["生龍活虎", "與虎謀皮", "騎虎難下", "虎視眈眈"],
+                    meaning: "好像老虎長出了翅膀。比喻強有力的人得到幫助後變得更加強大。",
+                    metaphor: "【褒義】用「老虎」借喻原本已經很優秀、很強大的人或團隊。",
+                    example: "我們班的籃球隊有了這位神射手加入，真是如虎添翼，奪冠有望！",
+                    svg: '<svg viewBox="0 0 400 225" width="100%" height="100%"><rect width="400" height="225" fill="#e0f2fe"/><path d="M 185 115 Q 110 35 65 75 Q 105 105 95 125 Q 135 125 165 135 Z" fill="#ffffff" stroke="#0f172a" stroke-width="4"/><path d="M 215 115 Q 290 35 335 75 Q 295 105 305 125 Q 265 125 235 135 Z" fill="#ffffff" stroke="#0f172a" stroke-width="4"/><circle cx="200" cy="135" r="46" fill="#f97316" stroke="#0f172a" stroke-width="4"/><circle cx="165" cy="98" r="14" fill="#f97316" stroke="#0f172a" stroke-width="4"/><circle cx="235" cy="98" r="14" fill="#f97316" stroke="#0f172a" stroke-width="4"/><text x="186" y="122" font-size="24" font-weight="900" fill="#0f172a">王</text><circle cx="182" cy="136" r="5" fill="#0f172a"/><circle cx="218" cy="136" r="5" fill="#0f172a"/><path d="M 185 156 Q 200 168 215 156" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/></svg>'
+                },
+                {
+                    target: "虎嘯風生",
+                    distractors: ["與虎謀皮", "生龍活虎", "如虎添翼", "騎虎難下"],
+                    meaning: "老虎一吼叫，山谷就刮起大風。比喻英雄人物一行動便產生巨大影響。",
+                    metaphor: "【褒義】用「猛虎長嘯」借喻有才幹的領袖人物展現威望與號召力。",
+                    example: "隊長一聲令下，全隊士氣大振，頗有虎嘯風生的氣勢。",
+                    svg: '<svg viewBox="0 0 400 225" width="100%" height="100%"><rect width="400" height="225" fill="#f1f5f9"/><circle cx="115" cy="120" r="48" fill="#f97316" stroke="#0f172a" stroke-width="4"/><text x="102" y="102" font-size="22" font-weight="900" fill="#0f172a">王</text><ellipse cx="132" cy="132" rx="22" ry="18" fill="#dc2626" stroke="#0f172a" stroke-width="3"/><path d="M 120 116 L 125 126 L 130 116 M 136 116 L 141 126 L 146 116" fill="#ffffff"/><path d="M 180 95 Q 250 75 350 90" fill="none" stroke="#0284c7" stroke-width="6" stroke-linecap="round"/><path d="M 185 125 Q 265 115 365 130" fill="none" stroke="#0284c7" stroke-width="8" stroke-linecap="round"/><path d="M 180 155 Q 250 165 345 155" fill="none" stroke="#0284c7" stroke-width="5" stroke-linecap="round"/><ellipse cx="310" cy="70" rx="12" ry="6" transform="rotate(-25 310 70)" fill="#16a34a"/><ellipse cx="335" cy="175" rx="12" ry="6" transform="rotate(20 335 175)" fill="#16a34a"/></svg>'
+                },
+                {
+                    target: "虎視眈眈",
+                    distractors: ["如虎添翼", "虎嘯風生", "生龍活虎", "與虎謀皮"],
+                    meaning: "像老虎那樣瞪著眼睛注視獵物。形容心懷不軌，貪婪地盯著目標。",
+                    metaphor: "【貶義】用「老虎捕獵前的眼神」借喻心懷惡意、伺機掠奪的人。",
+                    example: "狐狸躲在草叢裡，對雞舍裡的小雞虎視眈眈。",
+                    svg: '<svg viewBox="0 0 400 225" width="100%" height="100%"><rect width="400" height="225" fill="#1e293b"/><path d="M 85 95 Q 130 65 175 105 Q 130 130 85 95 Z" fill="#facc15" stroke="#f97316" stroke-width="4"/><ellipse cx="132" cy="98" rx="9" ry="18" fill="#0f172a"/><path d="M 315 95 Q 270 65 225 105 Q 270 130 315 95 Z" fill="#facc15" stroke="#f97316" stroke-width="4"/><ellipse cx="268" cy="98" rx="9" ry="18" fill="#0f172a"/><path d="M 132 125 L 185 185 M 268 125 L 215 185" stroke="#ef4444" stroke-width="3" stroke-dasharray="6,4"/><circle cx="200" cy="192" r="14" fill="#ffffff"/></svg>'
+                },
+                {
+                    target: "騎虎難下",
+                    distractors: ["虎視眈眈", "虎嘯風生", "與虎謀皮", "如虎添翼"],
+                    meaning: "騎在老虎背上不敢下來。比喻事情進行到一半，遇到困難卻無法中止。",
+                    metaphor: "【中性偏貶】用「騎在虎背」借喻進退兩難、一旦停下就會遭遇危險的困境。",
+                    example: "他當初隨口答應了這件超出能力的工作，現在真是騎虎難下。",
+                    svg: '<svg viewBox="0 0 400 225" width="100%" height="100%"><rect width="400" height="225" fill="#fef2f2"/><ellipse cx="215" cy="155" rx="85" ry="38" fill="#f97316" stroke="#0f172a" stroke-width="4"/><circle cx="305" cy="135" r="28" fill="#f97316" stroke="#0f172a" stroke-width="4"/><circle cx="200" cy="80" r="20" fill="#fed7aa" stroke="#0f172a" stroke-width="3"/><path d="M 185 100 L 215 100 L 220 135 L 180 135 Z" fill="#3b82f6" stroke="#0f172a" stroke-width="3"/><path d="M 168 72 Q 162 82 168 88 Q 174 82 168 72 Z" fill="#38bdf8"/><text x="115" y="95" font-size="24" font-weight="900" fill="#dc2626">！？</text></svg>'
+                },
+                {
+                    target: "與虎謀皮",
+                    distractors: ["騎虎難下", "生龍活虎", "虎視眈眈", "虎嘯風生"],
+                    meaning: "跟老虎商量要剝下牠的皮。比喻跟惡人或利益衝突者商量，根本辦不到。",
+                    metaphor: "【貶義】用「老虎」借喻貪婪兇惡、絕不會放棄自身利益的對手。",
+                    example: "要壞人主動交出不法所得，簡直是與虎謀皮，絕無可能。",
+                    svg: '<svg viewBox="0 0 400 225" width="100%" height="100%"><rect width="400" height="225" fill="#fff7ed"/><circle cx="115" cy="105" r="24" fill="#fed7aa" stroke="#0f172a" stroke-width="3"/><path d="M 90 132 L 140 132 L 148 195 L 82 195 Z" fill="#64748b" stroke="#0f172a" stroke-width="3"/><text x="148" y="90" font-size="24">💬✂️</text><circle cx="285" cy="120" r="46" fill="#f97316" stroke="#0f172a" stroke-width="4"/><text x="272" y="102" font-size="22" font-weight="900" fill="#0f172a">王</text><path d="M 255 110 L 275 118 M 315 110 L 295 118" stroke="#0f172a" stroke-width="4"/><ellipse cx="285" cy="142" rx="20" ry="14" fill="#dc2626" stroke="#0f172a" stroke-width="3"/></svg>'
+                }
+            ]
+        };
+
+        var currentTopic = 'water';
+        var levels = TOPIC_LEVELS[currentTopic].slice();
+        var currentLevelIdx = 0;
+        var roundNumber = 1;
+        var turnPhase = 'OPEN_MASK';
+        var openedMasks = {};
+        var openedCount = 0;
+        var lockedCIndices = [];   // 已經按對並鎖定保留顏色的格子索引
+        var selectedCIndices = []; // 本回合新選擇的格子索引
+        var currentCChars = [];
+        var score = 0;
+        var secondsElapsed = 0;
+        var timerInterval = null;
+
+        // 純原生 Web Audio API 音效
+        var audioCtx = null;
+        function playTone(freq, duration, delay) {
+            try {
+                if (!audioCtx) {
+                    var AudioContext = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContext();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                var startTime = audioCtx.currentTime + (delay || 0);
+                var osc = audioCtx.createOscillator();
+                var gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, startTime);
+                gain.gain.setValueAtTime(0.15, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(startTime);
+                osc.stop(startTime + duration);
+            } catch (e) {}
+        }
+
+        function playSound(type) {
+            if (type === 'open') {
+                playTone(523.25, 0.1, 0);
+            } else if (type === 'select') {
+                playTone(659.25, 0.08, 0);
+            } else if (type === 'deselect') {
+                playTone(440, 0.08, 0);
+            } else if (type === 'partial') {
+                playTone(587.33, 0.12, 0);
+                playTone(783.99, 0.18, 0.12);
+            } else if (type === 'wrong') {
+                playTone(180, 0.25, 0);
+            } else if (type === 'win') {
+                playTone(523.25, 0.12, 0);
+                playTone(659.25, 0.12, 0.1);
+                playTone(783.99, 0.12, 0.2);
+                playTone(1046.5, 0.3, 0.3);
+            }
+        }
+
+        var toastTimer = null;
+        function showToast(msg) {
+            var toast = document.getElementById('toastBox');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function() {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(function() {
+                secondsElapsed++;
+                var mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+                var secs = String(secondsElapsed % 60).padStart(2, '0');
+                document.getElementById('timerDisplay').textContent = mins + ':' + secs;
+            }, 1000);
+        }
+
+        function shuffleArray(array) {
+            var arr = array.slice();
+            for (var i = arr.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1));
+                var temp = arr[i];
+                arr[i] = arr[j];
+                arr[j] = temp;
+            }
+            return arr;
+        }
+
+        function loadLevel(index) {
+            currentLevelIdx = index;
+            var level = levels[currentLevelIdx];
+
+            roundNumber = 1;
+            turnPhase = 'OPEN_MASK';
+            openedMasks = {};
+            openedCount = 0;
+            lockedCIndices = [];
+            selectedCIndices = [];
+
+            document.getElementById('levelBadge').textContent = '第 ' + (currentLevelIdx + 1) + ' / ' + levels.length + ' 題';
+
+            var imgContainer = document.getElementById('imageContainer');
+            if (level.imageUrl) {
+                imgContainer.innerHTML = '<img src="' + level.imageUrl + '" alt="成語圖片">';
+            } else {
+                imgContainer.innerHTML = level.svg;
+            }
+
+            var maskGrid = document.getElementById('maskGrid');
+            maskGrid.innerHTML = '';
+            for (var i = 0; i < 9; i++) {
+                var mask = document.createElement('div');
+                mask.id = 'mask-' + i;
+                mask.className = 'mask-cell';
+                maskGrid.appendChild(mask);
+            }
+
+            var bGrid = document.getElementById('bGrid');
+            bGrid.innerHTML = '';
+            for (var j = 0; j < 9; j++) {
+                (function(idx) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.id = 'b-btn-' + idx;
+                    btn.className = 'b-btn';
+                    btn.setAttribute('aria-label', '打開第 ' + (idx + 1) + ' 格遮罩');
+                    btn.onclick = function() { handleBClick(idx); };
+                    bGrid.appendChild(btn);
+                })(j);
+            }
+
+            var allWords = [level.target].concat(level.distractors.slice(0, 4));
+            var charPool = [];
+            for (var w = 0; w < allWords.length; w++) {
+                var word = allWords[w];
+                for (var c = 0; c < word.length; c++) {
+                    charPool.push(word.charAt(c));
+                }
+            }
+            while (charPool.length < 20) {
+                charPool.push('之');
+            }
+            currentCChars = shuffleArray(charPool.slice(0, 20));
+
+            var cGrid = document.getElementById('cGrid');
+            cGrid.innerHTML = '';
+            for (var k = 0; k < currentCChars.length; k++) {
+                (function(idx, ch) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.id = 'c-btn-' + idx;
+                    btn.textContent = ch;
+                    btn.className = 'c-btn';
+                    btn.onclick = function() { handleCClick(idx); };
+                    cGrid.appendChild(btn);
+                })(k, currentCChars[k]);
+            }
+
+            updateUIState();
+        }
+
+        function updateUIState() {
+            var instruction = document.getElementById('stepInstruction');
+            var bStatus = document.getElementById('bStatusText');
+            var cStatus = document.getElementById('cStatusText');
+            var totalChosen = lockedCIndices.length + selectedCIndices.length;
+            var neededNow = 4 - lockedCIndices.length;
+
+            if (turnPhase === 'OPEN_MASK') {
+                instruction.textContent = '第 ' + roundNumber + ' 回合：請先按【B區】打開 1 格遮罩！';
+                instruction.className = 'step-instruction';
+                bStatus.textContent = '可開：1 格';
+                bStatus.style.color = '#b45309';
+            } else if (turnPhase === 'GUESS_IDIOM') {
+                if (lockedCIndices.length > 0) {
+                    instruction.textContent = '第 ' + roundNumber + ' 回合：已鎖定 ' + lockedCIndices.length + ' 個對的字，請再選 ' + neededNow + ' 個字！';
+                } else {
+                    instruction.textContent = '第 ' + roundNumber + ' 回合：請在【C區】點選 4 個字猜成語！';
+                }
+                instruction.className = 'step-instruction guess-phase';
+                bStatus.textContent = '已開遮罩';
+                bStatus.style.color = '#64748b';
+            } else {
+                instruction.textContent = '🎉 過關！已找出正確成語「' + levels[currentLevelIdx].target + '」';
+                instruction.className = 'step-instruction done-phase';
+            }
+
+            cStatus.textContent = '已湊：' + totalChosen + ' / 4 字';
+        }
+
+        function handleBClick(index) {
+            if (turnPhase === 'LEVEL_DONE') return;
+
+            if (turnPhase !== 'OPEN_MASK') {
+                var needed = 4 - lockedCIndices.length;
+                showToast('本回合已經打開過遮罩囉！請在 C 區再選 ' + needed + ' 個字。');
+                return;
+            }
+
+            if (openedMasks[index]) {
+                showToast('這一格已經打開過了，請選其他黑格！');
+                return;
+            }
+
+            playSound('open');
+            openedMasks[index] = true;
+            openedCount++;
+            document.getElementById('mask-' + index).classList.add('revealed');
+
+            var bBtn = document.getElementById('b-btn-' + index);
+            bBtn.classList.add('opened');
+            bBtn.disabled = true;
+
+            turnPhase = 'GUESS_IDIOM';
+            updateUIState();
+        }
+
+        function handleCClick(index) {
+            if (turnPhase === 'LEVEL_DONE') return;
+
+            if (turnPhase === 'OPEN_MASK') {
+                showToast('請先在左邊【B區】按一格打開提示遮罩，再來猜成語喔！');
+                return;
+            }
+
+            // 如果該格子已經在之前回合猜對並鎖定，不可取消
+            if (lockedCIndices.indexOf(index) !== -1) {
+                showToast('這個字已經答對並鎖定囉！請挑選其他字。');
+                return;
+            }
+
+            var btn = document.getElementById('c-btn-' + index);
+            var existingPos = selectedCIndices.indexOf(index);
+
+            if (existingPos !== -1) {
+                playSound('deselect');
+                selectedCIndices.splice(existingPos, 1);
+                btn.classList.remove('selected');
+                updateUIState();
+                return;
+            }
+
+            var totalChosen = lockedCIndices.length + selectedCIndices.length;
+            if (totalChosen < 4) {
+                playSound('select');
+                selectedCIndices.push(index);
+                btn.classList.add('selected');
+                updateUIState();
+            }
+
+            if (lockedCIndices.length + selectedCIndices.length === 4) {
+                setTimeout(evaluateGuess, 250);
+            }
+        }
+
+        function evaluateGuess() {
+            var targetIdiom = levels[currentLevelIdx].target;
+            var allCombinedIndices = lockedCIndices.concat(selectedCIndices);
+            var combinedChars = [];
+            for (var i = 0; i < allCombinedIndices.length; i++) {
+                combinedChars.push(currentCChars[allCombinedIndices[i]]);
+            }
+
+            var sortedTarget = targetIdiom.split('').sort().join('');
+            var sortedSelected = combinedChars.slice().sort().join('');
+
+            if (sortedTarget === sortedSelected) {
+                handleCorrectAnswer(allCombinedIndices);
+            } else {
+                handlePartialOrWrongAnswer();
+            }
+        }
+
+        function handleCorrectAnswer(allFourIndices) {
+            playSound('win');
+            turnPhase = 'LEVEL_DONE';
+
+            var bonus = (9 - openedCount) * 10;
+            var earned = 100 + bonus;
+            score += earned;
+            document.getElementById('scoreDisplay').textContent = score;
+
+            // 將四個正確的字統一變成鮮明的翠綠色
+            for (var i = 0; i < allFourIndices.length; i++) {
+                var btn = document.getElementById('c-btn-' + allFourIndices[i]);
+                btn.classList.remove('selected', 'partial-correct');
+                btn.classList.add('correct');
+            }
+
+            for (var m = 0; m < 9; m++) {
+                document.getElementById('mask-' + m).classList.add('revealed');
+            }
+
+            updateUIState();
+
+            var level = levels[currentLevelIdx];
+            document.getElementById('modalIdiomTitle').textContent = level.target;
+            document.getElementById('modalMeaning').textContent = level.meaning;
+            document.getElementById('modalMetaphor').textContent = level.metaphor || '透過具體意象表達抽象道理。';
+            document.getElementById('modalExample').textContent = level.example;
+
+            setTimeout(function() {
+                document.getElementById('resultModal').classList.add('show');
+            }, 550);
+        }
+
+        function handlePartialOrWrongAnswer() {
+            var targetIdiom = levels[currentLevelIdx].target;
+            // 計算目標成語中每個字還需要配對的數量（排除已經鎖定的字）
+            var remainingTargetCounts = {};
+            for (var t = 0; t < targetIdiom.length; t++) {
+                var tc = targetIdiom.charAt(t);
+                remainingTargetCounts[tc] = (remainingTargetCounts[tc] || 0) + 1;
+            }
+            for (var l = 0; l < lockedCIndices.length; l++) {
+                var lc = currentCChars[lockedCIndices[l]];
+                if (remainingTargetCounts[lc] > 0) {
+                    remainingTargetCounts[lc]--;
+                }
+            }
+
+            var newlyMatchedIndices = [];
+            var wrongIndices = [];
+
+            // 檢查本回合新按的字，哪些屬於目標成語
+            for (var i = 0; i < selectedCIndices.length; i++) {
+                var idx = selectedCIndices[i];
+                var ch = currentCChars[idx];
+                if (remainingTargetCounts[ch] && remainingTargetCounts[ch] > 0) {
+                    remainingTargetCounts[ch]--;
+                    newlyMatchedIndices.push(idx);
+                } else {
+                    wrongIndices.push(idx);
+                }
+            }
+
+            // 錯的字播放紅色晃動動畫
+            for (var w = 0; w < wrongIndices.length; w++) {
+                var wBtn = document.getElementById('c-btn-' + wrongIndices[w]);
+                wBtn.classList.add('wrong');
+            }
+
+            // 按對的字立刻標記成淺綠色並鎖定
+            for (var m = 0; m < newlyMatchedIndices.length; m++) {
+                var mIdx = newlyMatchedIndices[m];
+                lockedCIndices.push(mIdx);
+                var mBtn = document.getElementById('c-btn-' + mIdx);
+                mBtn.classList.remove('selected');
+                mBtn.classList.add('partial-correct');
+            }
+
+            if (newlyMatchedIndices.length > 0) {
+                playSound('partial');
+            } else {
+                playSound('wrong');
+            }
+
+            setTimeout(function() {
+                for (var w = 0; w < wrongIndices.length; w++) {
+                    var wBtn = document.getElementById('c-btn-' + wrongIndices[w]);
+                    wBtn.classList.remove('selected', 'wrong');
+                }
+                selectedCIndices = [];
+
+                roundNumber++;
+                var totalLocked = lockedCIndices.length;
+                if (openedCount < 9) {
+                    turnPhase = 'OPEN_MASK';
+                    if (newlyMatchedIndices.length > 0) {
+                        showToast('✨ 按對了 ' + newlyMatchedIndices.length + ' 個字（已用綠色標記）！請到【B區】再開 1 格遮罩！');
+                    } else {
+                        showToast('這幾個字都不對喔！請到【B區】再開 1 格遮罩提示！');
+                    }
+                } else {
+                    turnPhase = 'GUESS_IDIOM';
+                    if (newlyMatchedIndices.length > 0) {
+                        showToast('✨ 按對了 ' + newlyMatchedIndices.length + ' 個字！請再選 ' + (4 - totalLocked) + ' 個字！');
+                    } else {
+                        showToast('答錯囉！請再選 ' + (4 - totalLocked) + ' 個字試試看！');
+                    }
+                }
+                updateUIState();
+            }, 550);
+        }
+
+        function switchTopic(topicKey) {
+            currentTopic = topicKey;
+            levels = TOPIC_LEVELS[currentTopic].slice();
+            currentLevelIdx = 0;
+            loadLevel(0);
+            var label = topicKey === 'water' ? '題目一：「水」之意象' : '題目二：「虎」之意象';
+            showToast('已切換至【' + label + '】！');
+        }
+
+        function nextLevel() {
+            document.getElementById('resultModal').classList.remove('show');
+
+            if (currentLevelIdx + 1 < levels.length) {
+                loadLevel(currentLevelIdx + 1);
+            } else {
+                var topicName = currentTopic === 'water' ? '題目一（水）' : '題目二（虎）';
+                showToast('🎊 太厲害了！已完成【' + topicName + '】全部 ' + levels.length + ' 題！');
+                loadLevel(0);
+            }
+        }
+
+        function openTeacherModal() {
+            var topicTitle = document.getElementById('modalTopicTitle');
+            topicTitle.textContent = currentTopic === 'water' 
+                ? '選擇【題目一：「水」之意象】內的題目：' 
+                : '選擇【題目二：「虎」之意象】內的題目：';
+
+            var list = document.getElementById('levelSelectorList');
+            list.innerHTML = '';
+            for (var i = 0; i < levels.length; i++) {
+                (function(idx, lvl) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.textContent = '第 ' + (idx + 1) + ' 題：' + lvl.target;
+                    btn.className = 'lvl-chip' + (idx === currentLevelIdx ? ' active' : '');
+                    btn.onclick = function() {
+                        loadLevel(idx);
+                        closeTeacherModal();
+                    };
+                    list.appendChild(btn);
+                })(i, levels[i]);
+            }
+
+            document.getElementById('teacherModal').classList.add('show');
+        }
+
+        function closeTeacherModal() {
+            document.getElementById('teacherModal').classList.remove('show');
+        }
+
+        function addCustomLevel(event) {
+            event.preventDefault();
+            var target = document.getElementById('inputTargetIdiom').value.trim();
+            var distractorsRaw = document.getElementById('inputDistractors').value.trim();
+            var meaning = document.getElementById('inputMeaning').value.trim();
+            var example = document.getElementById('inputExample').value.trim();
+            var fileInput = document.getElementById('inputImageFile');
+
+            if (target.length !== 4) {
+                showToast('正確成語必須剛好是 4 個字！');
+                return;
+            }
+
+            var parts = distractorsRaw.split(/[,，、\s]+/);
+            var distractors = [];
+            for (var i = 0; i < parts.length; i++) {
+                if (parts[i].length === 4) {
+                    distractors.push(parts[i]);
+                }
+            }
+            if (distractors.length < 4) {
+                showToast('請輸入至少 4 個「四字成語」作為干擾項！');
+                return;
+            }
+
+            var file = fileInput.files[0];
+            if (!file) return;
+
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var newLevel = {
+                    target: target,
+                    distractors: distractors.slice(0, 4),
+                    meaning: meaning,
+                    example: example,
+                    imageUrl: e.target.result
+                };
+                levels.push(newLevel);
+                document.getElementById('customLevelForm').reset();
+                closeTeacherModal();
+                loadLevel(levels.length - 1);
+                showToast('已成功新增關卡「' + target + '」！');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetDefaultLevels() {
+            levels = TOPIC_LEVELS[currentTopic].slice();
+            closeTeacherModal();
+            loadLevel(0);
+            showToast('已恢復為目前主題的預設 6 題！');
+        }
+
+        function openGalleryModal() {
+            var waterGrid = document.getElementById('waterGalleryGrid');
+            var tigerGrid = document.getElementById('tigerGalleryGrid');
+            waterGrid.innerHTML = '';
+            tigerGrid.innerHTML = '';
+
+            for (var i = 0; i < TOPIC_LEVELS.water.length; i++) {
+                var wItem = TOPIC_LEVELS.water[i];
+                waterGrid.innerHTML += '<div class="gallery-item"><div class="gallery-thumb">' + wItem.svg + '</div><div class="gallery-label">' + (i + 1) + '. ' + wItem.target + '</div></div>';
+            }
+
+            for (var j = 0; j < TOPIC_LEVELS.tiger.length; j++) {
+                var tItem = TOPIC_LEVELS.tiger[j];
+                tigerGrid.innerHTML += '<div class="gallery-item"><div class="gallery-thumb">' + tItem.svg + '</div><div class="gallery-label">' + (j + 1) + '. ' + tItem.target + '</div></div>';
+            }
+
+            document.getElementById('galleryModal').classList.add('show');
+        }
+
+        function closeGalleryModal() {
+            document.getElementById('galleryModal').classList.remove('show');
+        }
+
+        window.onload = function() {
+            loadLevel(0);
+            startTimer();
+        };
+    </script>
+</body>
+</html>
